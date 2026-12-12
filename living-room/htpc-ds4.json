@@ -1,0 +1,21 @@
+{
+  "name": "HTPC DualShock 4",
+  "idmatcher": "^PS4 Controller$",
+  "mapping": {
+    "KEY_HAT_DOWN": "down",
+    "KEY_HAT_UP": "up",
+    "KEY_HAT_RIGHT": "right",
+    "KEY_HAT_LEFT": "left",
+    "KEY_BUTTON_0": "enter",
+    "KEY_BUTTON_1": { "short": "back", "long": "home" },
+    "KEY_BUTTON_2": "cycle_audio",
+    "KEY_BUTTON_3": "cycle_subtitles",
+    "KEY_BUTTON_9": "seek_backward",
+    "KEY_AXIS_4_DOWN": "seek_forward",
+    "KEY_BUTTON_5": { "short": "home", "long": "exit" },
+    "KEY_AXIS_0_UP": "left",
+    "KEY_AXIS_0_DOWN": "right",
+    "KEY_AXIS_1_UP": "up",
+    "KEY_AXIS_1_DOWN": "down"
+  }
+}

@@ -1,0 +1,1 @@
+@HOME@/bin/xmb-fill.sh flatpak run io.github.captechomar.Couchtunes --ozone-platform=x11

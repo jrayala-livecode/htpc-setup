@@ -1,0 +1,35 @@
+{
+  "version": "1.5",
+  "default_core_path": "@HOME@/.config/retroarch/cores/xmb_launch_libretro.so",
+  "default_core_name": "XMB Launch",
+  "label_display_mode": 0,
+  "right_thumbnail_mode": 0,
+  "left_thumbnail_mode": 0,
+  "sort_mode": 0,
+  "items": [
+    {
+      "path": "@HOME@/.config/retroarch/apps/jellyfin.launch",
+      "label": "Jellyfin",
+      "core_path": "@HOME@/.config/retroarch/cores/xmb_launch_libretro.so",
+      "core_name": "XMB Launch",
+      "crc32": "00000000|crc",
+      "db_name": ""
+    },
+    {
+      "path": "@HOME@/.config/retroarch/apps/navidrome.launch",
+      "label": "Music",
+      "core_path": "@HOME@/.config/retroarch/cores/xmb_launch_libretro.so",
+      "core_name": "XMB Launch",
+      "crc32": "00000000|crc",
+      "db_name": ""
+    },
+    {
+      "path": "@HOME@/.config/retroarch/apps/steam-link.launch",
+      "label": "Steam Link",
+      "core_path": "@HOME@/.config/retroarch/cores/xmb_launch_libretro.so",
+      "core_name": "XMB Launch",
+      "crc32": "00000000|crc",
+      "db_name": "Valve - Steam Link"
+    }
+  ]
+}

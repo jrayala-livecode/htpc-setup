@@ -1,0 +1,6 @@
+display_name = "XMB Launch"
+authors = "htpc"
+supported_extensions = "launch"
+corename = "XMB Launch"
+categories = "Launcher"
+needs_fullpath = "true"

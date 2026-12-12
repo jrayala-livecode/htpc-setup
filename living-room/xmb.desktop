@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=XMB (RetroArch)
+Comment=PlayStation-style menu for movies, music, and games
+Exec=@HOME@/bin/xmb-session.sh
+TryExec=@HOME@/bin/start-xmb.sh
+Type=Application
+DesktopNames=XMB
