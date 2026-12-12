@@ -1,103 +1,130 @@
 # htpc-setup
 
-The movie PC and living-room session, as a script. It reproduces the services and the controller menu. It does not copy movies, music, games, BIOS files, or passwords.
-
-A second computer can hold the music library and the game ROMs. This one plays them and stores the movies, because the movie disk is the large one.
+One Ubuntu machine: a movie server and a living-room session. The script installs the services and a PlayStation-style XMB menu. It does not copy movies, music, games, or passwords.
 
 ```mermaid
 flowchart LR
-  tv[Living room session]
-  movies[Jellyfin Radarr qBittorrent Jellyseerr]
-  switch[download-switch]
-  music[Music and games on another host]
-  tv --> movies
-  movies --> switch
-  tv -->|stream and sshfs| music
+  xmb[XMB session]
+  jellyfin[Jellyfin]
+  navidrome[Navidrome]
+  seerr[Jellyseerr]
+  radarr[Radarr]
+  bazarr[Bazarr]
+  prowlarr[Prowlarr]
+  qbit[qBittorrent]
+  xmb --> jellyfin
+  xmb --> navidrome
+  seerr --> jellyfin
+  seerr --> radarr
+  prowlarr --> radarr
+  radarr --> qbit
+  bazarr --> radarr
 ```
 
 ## What you get
 
 | Piece | Role |
 |---|---|
-| Jellyfin 10.10.7 | Movies and TV on port 8096. Host networking. |
-| Radarr | Movie grabs. Library root `/media/movies` inside the container. |
-| qBittorrent | Download client. WebUI on 8181, container port 8080. Three-slot limit stays a Radarr/qBit setting. |
-| Jellyseerr | Requests on port 5055. |
+| Jellyfin 10.10.7 | Movies, TV, and music files. Port 8096. |
+| Radarr | Movie grabs into `/media/movies`. Port 7878. |
+| qBittorrent | Download client. WebUI on 8181, torrent port 6881. |
+| Prowlarr | Indexers, synced to Radarr on this machine. Port 9696. |
+| Bazarr | Subtitle search for Radarr movies. Port 6767. |
+| Jellyseerr | Requests. Port 5055. |
+| Navidrome | Music server for the menu. Port 4533. |
 | download-switch | Pauses a stalled Radarr torrent and asks for another release. |
-| XMB session | RetroArch menu that launches Jellyfin, Couchtunes, and Steam Link, then returns. |
-| HDMI audio | Optional WirePlumber rule so playback prefers the TV. |
-
-Prowlarr is not installed here. In the reference house it runs on the music computer and pushes indexers to Radarr. Add Radarr as an application inside Prowlarr after this script finishes.
+| XMB session | RetroArch menu that opens Jellyfin, music, and Steam Link, then returns. |
 
 ## Before you run it
 
-Mount two disks, or use two directories:
+Use Ubuntu with a desktop if you want the XMB session at the TV. Install Docker Engine and the Compose plugin.
+
+Mount or create two directories:
 
 - `MEDIA_ROOT` for movies, TV, and torrent files. Default `/data/media`.
-- `MUSIC_ROOT` for a music library Jellyfin can see. Default `/data/music`. The reference player uses Navidrome on the other computer, so this directory can stay empty.
-
-Install Docker Engine and the Compose plugin. Copy `example.env` to `.env`. Set `TZ`, `JELLYFIN_URL`, and the two paths. Leave `QBIT_PASSWORD` empty until the first qBittorrent start prints a temporary password.
+- `MUSIC_ROOT` for music. Default `/data/music`.
 
 ```sh
 cp example.env .env
 chmod 600 .env
+```
+
+Set `TZ` to your timezone. Set `PUID` and `PGID` to the desktop account (`id`). Set `SUBTITLE_LANGUAGES` to two-letter codes. The first code is the one Bazarr treats as enough. `en` is English. `es` is Spanish. `en,es` searches English first, then Spanish.
+
+`JELLYFIN_URL` is the address phones and the TV should use. Leave the local default until you know that address.
+
+```sh
 sudo ./setup.sh .env
 ```
 
-`setup.sh` creates the media folders, writes `/opt/vps/htpc.env`, and starts the three compose files.
+`setup.sh` creates the library folders, starts the containers, points Prowlarr and Bazarr at Radarr, installs download-switch for `HTPC_USER`, and installs the XMB session. `sudo` from the desktop account is enough. Set `HTPC_USER` when you run the script as root another way.
 
-## Wire Radarr to qBittorrent
+Set `INSTALL_XMB=0` to skip the menu. Set `INSTALL_DOWNLOAD_SWITCH=0` to skip the stalled-download timer.
+
+## Finish Radarr
 
 ```sh
 docker logs qbittorrent
 ```
 
-Put the temporary WebUI password in `QBIT_PASSWORD` in `.env`, then:
+Put the temporary WebUI password in `QBIT_PASSWORD`, then:
 
 ```sh
 set -a
 . ./.env
 set +a
-sudo --preserve-env=QBIT_PASSWORD,RADARR_URL python3 configure_radarr.py
+python3 configure_radarr.py
 ```
 
-That adds the download client on the Docker DNS name `qbittorrent` port 8080, category `radarr`, the movie root `/media/movies`, and the path map `/data/` to `/media/torrents/`. It does not pick a quality profile. In Radarr, use a 1080p profile and leave remux and 4K off if you want the same grabs as the reference machine.
+That adds the download client `qbittorrent` on port 8080, category `radarr`, the movie root `/media/movies`, and the path map `/data/` to `/media/torrents/`. It also edits the HD-1080p profile so 720p and 1080p stay on and remux and 4K stay off.
 
-Then in Prowlarr, add this Radarr instance so searches have indexers.
+## Indexers and subtitles
 
-## Stalled downloads
+Open Prowlarr at `http://127.0.0.1:9696` and add an indexer. Radarr is already registered, so new indexers sync to it. Indexer accounts stay in Prowlarr. This repo does not ship any.
 
-`INSTALL_DOWNLOAD_SWITCH=1` clones [download-switch](https://github.com/jrayala-livecode/download-switch). After Radarr has written `config.xml`, copy the API key into that repo's `.env` and enable its timer. The README there has the exact unit install.
+Bazarr is already pointed at Radarr. Subtitle providers that do not need an account are enabled on the first run: embedded tracks, YIFY, Gestdown, and Subf2m. Add OpenSubtitles.com in the Bazarr UI if you have an account.
+
+## Requests and libraries
+
+Open Jellyfin at `http://127.0.0.1:8096` and finish the startup wizard. Add libraries:
+
+| Library | Path inside Jellyfin |
+|---|---|
+| Movies | `/media/movies` |
+| TV | `/media/tv` |
+| Music | `/music/library` |
+
+Open Jellyseerr at `http://127.0.0.1:5055`. Connect it to Jellyfin, then add Radarr at `http://127.0.0.1:7878` with the Radarr API key from Settings, General. Choose the HD-1080p profile.
+
+Open Navidrome at `http://127.0.0.1:4533` and create the admin user. Put music files in the music library folder.
+
+From another device on your network, use this machine's address instead of `127.0.0.1`.
 
 ## Living room
 
-On the machine that sits at the TV:
+Log out and choose **XMB (RetroArch)** at the login screen.
 
-```sh
-./living-room.sh .env
-```
+The menu driver is XMB, midnight blue, with the icon set shipped by `retroarch-assets`. Circle accepts and Cross goes back, which matches a PlayStation pad. The three items are:
 
-This installs RetroArch, the Beetle PSX core, Openbox, the XMB launcher core, and the three flatpaks. Launch lines:
+- Jellyfin Desktop in TV mode, fullscreen, with the gamepad passed into the sandbox.
+- Couchtunes for Navidrome, on X11. Sign in once. The server URL on this machine is `http://127.0.0.1:4533`.
+- Steam Link, with OpenGL and hardware video decode off. That avoids a pink picture on older NVIDIA cards that are using the open driver. Pair it with a Steam client you already run.
 
-- Jellyfin Desktop in TV mode, fullscreen, with the gamepad exposed to the sandbox.
-- Couchtunes for Navidrome, forced to X11. Sign in once. The server URL is whatever Navidrome you run. It is not baked in.
-- Steam Link with OpenGL and VAAPI disabled, which is what kept the picture usable on an old NVIDIA card left on the nouveau driver.
+`ENABLE_AUTOLOGIN=1` writes an SDDM drop-in for the XMB session. On some installs `/etc/sddm.conf` overrides that drop-in. Set `Session=xmb` there too. Restarting SDDM logs the current session out.
 
-Set `GAMES_SSH` and `GAMES_PATH` to mount a remote PS1 folder read-only. The SSH key path defaults to `~/.ssh/id_ed25519_htpc_ps1`. No games are copied.
+The DualShock 4 map is for a pad whose SDL name is `PS4 Controller`. After Jellyfin has created a profile, the script copies `htpc-ds4.json` into that profile's `inputmaps` directory. If the profile does not exist yet, the script prints where to copy the file.
 
-Set `HDMI_NODE` and `ANALOG_NODE` from `wpctl status` to prefer the TV. The reference values are specific to a GT 710 and an ALC221 codec. Do not reuse them on different hardware.
+Set `HDMI_NODE` and `ANALOG_NODE` from `wpctl status` on this machine, then run `./living-room.sh .env` again. Those names are different on every sound card.
 
-`ENABLE_AUTOLOGIN=1` and `HTPC_USER` write an SDDM drop-in for the XMB session. On some installs `/etc/sddm.conf` overrides that drop-in. Match `Session=xmb` there too. Restarting SDDM logs the current session out.
-
-The DualShock 4 map is for a pad whose d-pad is a hat and whose SDL name is `PS4 Controller`. After Jellyfin has created a profile, the script copies `htpc-ds4.json` into that profile's `inputmaps` directory. If the profile does not exist yet, it prints where to copy the file.
+The Beetle PSX core is installed. Games and BIOS files are not. Add those in RetroArch if you want them on this machine.
 
 ## What this does not do
 
-- It does not download movies, music, or games.
-- It does not ship a BIOS.
-- It does not install a current NVIDIA driver. The reference GPU is a GT 710 and stays on nouveau.
-- It does not move camera footage, photos, or a Home Assistant install.
-- It does not raise qBittorrent's active download cap.
+- It does not download movies or music for you.
+- It does not ship games or a BIOS.
+- It does not add indexer logins. Add those in Prowlarr.
+- It does not finish the Jellyfin or Navidrome account screens.
+- It does not install a current NVIDIA driver.
 
 ## Tests
 

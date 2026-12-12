@@ -1,0 +1,15 @@
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    restart: unless-stopped
+    ports:
+      - "4533:4533"
+    environment:
+      ND_MUSICFOLDER: /music
+      ND_DATAFOLDER: /data
+      ND_PORT: "4533"
+      TZ: ${TZ}
+    volumes:
+      - /opt/vps/navidrome/data:/data
+      - ${MUSIC_ROOT}:/music:ro
