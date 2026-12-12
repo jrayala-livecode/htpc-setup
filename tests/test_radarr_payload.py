@@ -45,3 +45,52 @@ def test_remote_path_maps_the_torrent_folder():
         "remotePath": "/data/",
         "localPath": "/media/torrents/",
     }
+
+
+def test_hd1080p_drops_remux_and_4k_and_sets_bluray_cutoff():
+    profile = {
+        "id": 4,
+        "name": "HD-1080p",
+        "upgradeAllowed": False,
+        "cutoff": 1,
+        "items": [
+            {"quality": {"id": 4, "name": "HDTV-720p"}, "items": [], "allowed": False},
+            {
+                "name": "WEB 1080p",
+                "items": [
+                    {"quality": {"id": 14, "name": "WEBDL-1080p"}, "items": [], "allowed": False},
+                    {"quality": {"id": 15, "name": "WEBRip-1080p"}, "items": [], "allowed": False},
+                ],
+                "allowed": False,
+            },
+            {"quality": {"id": 19, "name": "Bluray-1080p"}, "items": [], "allowed": False},
+            {"quality": {"id": 30, "name": "Remux-1080p"}, "items": [], "allowed": True},
+            {"quality": {"id": 31, "name": "Bluray-2160p"}, "items": [], "allowed": True},
+        ],
+    }
+    updated = radarr_payload.apply_hd1080p(profile)
+    assert profile["items"][3]["allowed"] is True
+    names = {}
+
+    def walk(items):
+        for item in items:
+            quality = item.get("quality") or {}
+            if quality.get("name"):
+                names[quality["name"]] = item["allowed"]
+            walk(item.get("items") or [])
+
+    walk(updated["items"])
+    assert names["HDTV-720p"] is True
+    assert names["WEBDL-1080p"] is True
+    assert names["Bluray-1080p"] is True
+    assert names["Remux-1080p"] is False
+    assert names["Bluray-2160p"] is False
+    assert updated["items"][1]["allowed"] is True
+    assert updated["cutoff"] == 19
+    assert updated["upgradeAllowed"] is True
+
+
+def test_pick_hd1080p_prefers_the_named_profile():
+    profiles = [{"name": "Ultra-HD", "id": 5}, {"name": "HD-1080p", "id": 4}]
+    assert radarr_payload.pick_hd1080p(profiles)["id"] == 4
+    assert radarr_payload.pick_hd1080p([{"name": "Any"}]) is None
